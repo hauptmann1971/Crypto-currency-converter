@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from config import (
     BUTTON_TEXT,
+    CRYPTO_CURRENCIES,
     CRYPTO_CURRENCY_LABEL_TEXT,
     CURRENCY_LABEL_TEXT,
     DEFAULT_CRYPTO,
@@ -152,7 +153,7 @@ class FetchRateWorker(QThread):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, converter: CryptoConverter) -> None:
+    def __init__(self, converter: CryptoConverter, *, skip_coin_load: bool = False) -> None:
         super().__init__()
         self._converter = converter
         self._load_worker: LoadCoinsWorker | None = None
@@ -164,7 +165,10 @@ class MainWindow(QMainWindow):
             self.setWindowIcon(QIcon(str(MAIN_WINDOW_TITLE_ICON)))
 
         self._build_ui()
-        self._start_loading_coins()
+        if skip_coin_load and self._converter.coins_count() > len(CRYPTO_CURRENCIES):
+            self._on_coins_loaded()
+        else:
+            self._start_loading_coins()
 
     def _build_ui(self) -> None:
         central = QWidget()

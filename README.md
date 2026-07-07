@@ -3,11 +3,28 @@
 Python-проект: актуальный курс криптовалюты к фиатной валюте через [CoinGecko API](https://www.coingecko.com/).
 
 **Два интерфейса, одна логика:**
-- `bot.py` — Telegram-бот
+- `bot.py` — Telegram-бот → **[@romanov_crypto_currency_bot](https://t.me/romanov_crypto_currency_bot)** (живое демо)
 - `main.py` — десктопное приложение (PySide6)
 
 ![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
+
+## Демо
+
+| Интерфейс | Ссылка / скриншот |
+|---|---|
+| Telegram-бот | [@romanov_crypto_currency_bot](https://t.me/romanov_crypto_currency_bot) |
+| Десктоп | см. ниже |
+| Код | [GitHub](https://github.com/hauptmann1971/Crypto-currency-converter) |
+| Тексты для Kwork | [docs/KWORK_PORTFOLIO.md](docs/KWORK_PORTFOLIO.md) |
+
+### Telegram-бот
+
+![Скриншот бота](docs/screenshot_bot.png)
+
+### Десктоп (PySide6)
+
+![Скриншот десктопа](docs/screenshot_desktop.png)
 
 ---
 
@@ -123,12 +140,19 @@ python main.py
 
 USD, EUR, JPY, GBP, AUD, CAD, CHF, CNY, RUB.
 
-### Скриншоты
+### Скриншоты для портфолио
 
-Добавьте для портфолио:
-- `docs/screenshot_desktop.png` — окно приложения
-- `docs/screenshot_bot.png` — переписка с ботом
+Файлы в `docs/`:
+- `screenshot_desktop.png` — окно приложения
+- `screenshot_bot.png` — превью переписки с ботом
+- `KWORK_PORTFOLIO.md` — готовые тексты для 3 кворков
+- `HOW_TO_RECORD_GIF.md` — как записать GIF для Kwork
 
+Пересоздать скриншоты:
+```bash
+python scripts/generate_portfolio_assets.py
+python scripts/capture_bot_screenshot.py   # опционально, нужен PySide6-WebEngine
+```
 ---
 
 ## Конфигурация (`.env`)
@@ -161,7 +185,11 @@ Crypto-currency-converter/
 ├── requirements.txt
 ├── .env.example
 ├── assets/           # Иконка приложения (опционально)
-└── docs/             # Скриншоты для портфолио
+└── docs/             # Скриншоты и материалы для Kwork
+    ├── screenshot_desktop.png
+    ├── screenshot_bot.png
+    ├── KWORK_PORTFOLIO.md
+    └── HOW_TO_RECORD_GIF.md
 ```
 
 ### Архитектура
@@ -194,8 +222,10 @@ Crypto-currency-converter/
 | **Задача** | Получать и показывать актуальный курс криптовалюты к фиатной валюте |
 | **Решение** | Общий модуль `converter.py` + Telegram-бот + десктоп на PySide6 |
 | **API** | CoinGecko (список монет, курс пары) |
-| **Особенности** | Поиск по 17k монет, фоновые запросы, опциональная БД |
-| **Роль** | Разработка, тестирование, деплой |
+| **Особенности** | Поиск по 17k монет, inline-кнопки, фоновые запросы |
+| **Демо** | [@romanov_crypto_currency_bot](https://t.me/romanov_crypto_currency_bot) |
+| **Срок типового бота** | 3–5 дней (под ТЗ заказчика) |
+| **Материалы** | [docs/KWORK_PORTFOLIO.md](docs/KWORK_PORTFOLIO.md) |
 
 ---
 
