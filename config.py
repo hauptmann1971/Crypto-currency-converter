@@ -1,5 +1,20 @@
-URL_COINS = r"https://api.coingecko.com/api/v3/coins/list"
-CRYPTO_CURRENCIES = {"bitcoin": "BITCOIN", "ethereum": "ETHEREUM", "cardano":  "CARDANO"}
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+BASE_DIR = Path(__file__).resolve().parent
+
+URL_COINS = "https://api.coingecko.com/api/v3/coins/list"
+
+CRYPTO_CURRENCIES = {
+    "bitcoin": "BITCOIN",
+    "ethereum": "ETHEREUM",
+    "cardano": "CARDANO",
+}
+
 CURRENCIES = {
     "USD": "Американский доллар",
     "EUR": "Евро",
@@ -9,31 +24,27 @@ CURRENCIES = {
     "CAD": "Канадский доллар",
     "CHF": "Швейцарский франк",
     "CNY": "Китайский юань",
-    "RUB": "Российский рубль"
-             }
+    "RUB": "Российский рубль",
+}
 
 DEFAULT_CRYPTO = "bitcoin"
 DEFAULT_CURRENCY_NAME = "Американский доллар"
 MAIN_WINDOW_TITLE = "Курсы криптовалют"
-MAIN_WINDOW_TITLE_ICON = "crypto_icon.icon"
+MAIN_WINDOW_TITLE_ICON = BASE_DIR / "assets" / "crypto_icon.png"
 MAIN_WINDOW_GEOMETRY = "500x400"
 CRYPTO_CURRENCY_LABEL_TEXT = "Криптовалюта"
 CURRENCY_LABEL_TEXT = "Валюта"
 BUTTON_TEXT = "Получить курс"
 DEFAULT_FONT = "Arial 14"
 
-#PostGre parameters:
-'''DATABASE_NAME = "hauptmann"
-USER_NAME = "romanov"
-PASSWORD = "2511"
-HOST_IP = "127.0.0.1"'''
+ENABLE_DB = os.getenv("ENABLE_DB", "false").lower() in ("1", "true", "yes")
 
-#MySQL parameters:
-DATABASE_NAME = "kalmyk3j_romanov"
-USER_NAME = "kalmyk3j_romanov"
-PASSWORD = "6xkGG33NX9%p"
-HOST_IP = "kalmyk3j.beget.tech"
-DB_PORT = 3306
+DB_CONFIG = {
+    "host": os.getenv("DB_HOST", "127.0.0.1"),
+    "port": int(os.getenv("DB_PORT", "3306")),
+    "user": os.getenv("DB_USER", ""),
+    "password": os.getenv("DB_PASSWORD", ""),
+    "database": os.getenv("DB_NAME", "crypto_converter"),
+}
 
-SQL_FILE_NAME = "db_init.sql"
-
+SQL_FILE_NAME = BASE_DIR / "db_init.sql"
