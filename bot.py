@@ -17,7 +17,7 @@ from aiogram.types import (
 )
 
 from config import ENABLE_DB, TELEGRAM_BOT_TOKEN
-from converter import ConverterError, CryptoConverter
+from converter import ConverterError, CryptoConverter, RateQuote
 from db_logger import create_table, insert_data
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -30,32 +30,75 @@ CRYPTO_PAGE_SIZE = 25
 
 HELP_TEXT = (
     "Привет! Я конвертер криптовалют через CoinGecko API.\n\n"
-    "Команды:\n"
+    "Нажмите кнопку ниже или используйте команды:\n"
     "/rate <крипта> <валюта> — курс пары\n"
-    "/crypto — список криптовалют (листание кнопками)\n"
+    "/crypto — список криптовалют\n"
     "/search <имя> — поиск криптовалюты\n"
     "/fiat — список фиатных валют\n\n"
     "Примеры:\n"
     "  /rate bitcoin rub\n"
-    "  /search solana\n"
-    "  /crypto"
+    "  /search solana"
 )
 
 
+def main_menu_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="BTC → RUB", callback_data="rate:bitcoin:rub"),
+                InlineKeyboardButton(text="BTC → USD", callback_data="rate:bitcoin:usd"),
+            ],
+            [
+                InlineKeyboardButton(text="ETH → RUB", callback_data="rate:ethereum:rub"),
+                InlineKeyboardButton(text="ETH → USD", callback_data="rate:ethereum:usd"),
+            ],
+            [
+                InlineKeyboardButton(text="ADA → EUR", callback_data="rate:cardano:eur"),
+                InlineKeyboardButton(text="SOL → USD", callback_data="rate:solana:usd"),
+            ],
+            [
+                InlineKeyboardButton(text="Список монет", callback_data="menu:crypto"),
+                InlineKeyboardButton(text="Валюты", callback_data="menu:fiat"),
+            ],
+            [
+                InlineKeyboardButton(text="Справка", callback_data="menu:help"),
+            ],
+        ]
+    )
+
+
 def crypto_page_keyboard(page: int, total_pages: int) -> InlineKeyboardMarkup:
-    buttons: list[InlineKeyboardButton] = []
+    nav_buttons: list[InlineKeyboardButton] = []
     if page > 1:
-        buttons.append(
+        nav_buttons.append(
             InlineKeyboardButton(text="◀️ Назад", callback_data=f"crypto:{page - 1}")
         )
-    buttons.append(
+    nav_buttons.append(
         InlineKeyboardButton(text=f"{page}/{total_pages}", callback_data="crypto:noop")
     )
     if page < total_pages:
-        buttons.append(
+        nav_buttons.append(
             InlineKeyboardButton(text="Вперёд ▶️", callback_data=f"crypto:{page + 1}")
         )
-    return InlineKeyboardMarkup(inline_keyboard=[buttons])
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            nav_buttons,
+            [InlineKeyboardButton(text="« В меню", callback_data="menu:main")],
+        ]
+    )
+
+
+def format_rate_text(quote: RateQuote) -> str:
+    text = converter.format_quote(quote)
+    if ENABLE_DB and not insert_data(
+        quote.crypto_id,
+        quote.currency_code.lower(),
+        quote.rate,
+        quote.timestamp,
+    ):
+        text += "\n\n⚠️ Не удалось сохранить запрос в БД."
+    return text
 
 
 async def send_crypto_page(message: Message, page: int = 1) -> None:
@@ -67,20 +110,38 @@ async def send_crypto_page(message: Message, page: int = 1) -> None:
     )
 
 
+async def send_rate(
+    message: Message,
+    crypto_query: str,
+    currency_query: str,
+    *,
+    with_menu: bool = True,
+) -> None:
+    try:
+        quote = converter.get_rate(crypto_query, currency_query)
+        markup = main_menu_keyboard() if with_menu else None
+        await message.answer(format_rate_text(quote), reply_markup=markup)
+    except ConverterError as exc:
+        await message.answer(f"❌ {exc}", reply_markup=main_menu_keyboard())
+
+
 @dp.message(Command("start"))
 async def cmd_start(message: Message) -> None:
-    await message.answer(HELP_TEXT)
+    await message.answer(HELP_TEXT, reply_markup=main_menu_keyboard())
 
 
 @dp.message(Command("help"))
 async def cmd_help(message: Message) -> None:
-    await message.answer(HELP_TEXT)
+    await message.answer(HELP_TEXT, reply_markup=main_menu_keyboard())
 
 
 @dp.message(Command("fiat"))
 async def cmd_fiat(message: Message) -> None:
     lines = [f"{code} — {name}" for code, name in converter.currencies.items()]
-    await message.answer("Поддерживаемые валюты:\n" + "\n".join(lines))
+    await message.answer(
+        "Поддерживаемые валюты:\n" + "\n".join(lines),
+        reply_markup=main_menu_keyboard(),
+    )
 
 
 @dp.message(Command("crypto"))
@@ -91,16 +152,24 @@ async def cmd_crypto(message: Message) -> None:
 @dp.message(Command("search"))
 async def cmd_search(message: Message, command: CommandObject) -> None:
     if not command.args:
-        await message.answer("Укажите имя или часть имени.\nПример: /search bitcoin")
+        await message.answer(
+            "Укажите имя или часть имени.\nПример: /search bitcoin",
+            reply_markup=main_menu_keyboard(),
+        )
         return
-    await message.answer(converter.format_crypto_search(command.args))
+    await message.answer(
+        converter.format_crypto_search(command.args),
+        reply_markup=main_menu_keyboard(),
+    )
 
 
 @dp.message(Command("rate"))
 async def cmd_rate(message: Message, command: CommandObject) -> None:
     if not command.args:
         await message.answer(
-            "Укажите пару через пробел.\nПример: /rate bitcoin rub"
+            "Укажите пару через пробел или нажмите кнопку ниже.\n"
+            "Пример: /rate bitcoin rub",
+            reply_markup=main_menu_keyboard(),
         )
         return
 
@@ -108,12 +177,70 @@ async def cmd_rate(message: Message, command: CommandObject) -> None:
     if len(parts) < 2:
         await message.answer(
             "Нужно два аргумента: криптовалюта и валюта.\n"
-            "Пример: /rate bitcoin rub"
+            "Пример: /rate bitcoin rub",
+            reply_markup=main_menu_keyboard(),
         )
         return
 
-    crypto_query, currency_query = parts[0], parts[1]
-    await send_rate(message, crypto_query, currency_query)
+    await send_rate(message, parts[0], parts[1])
+
+
+@dp.callback_query(F.data.startswith("rate:"))
+async def on_rate_button(callback: CallbackQuery) -> None:
+    if not callback.data or not callback.message:
+        await callback.answer()
+        return
+
+    parts = callback.data.split(":")
+    if len(parts) != 3:
+        await callback.answer("Некорректная кнопка", show_alert=True)
+        return
+
+    _, crypto_query, currency_query = parts
+    await callback.answer("Запрашиваю курс...")
+
+    try:
+        quote = converter.get_rate(crypto_query, currency_query)
+        await callback.message.answer(
+            format_rate_text(quote),
+            reply_markup=main_menu_keyboard(),
+        )
+    except ConverterError as exc:
+        await callback.message.answer(
+            f"❌ {exc}",
+            reply_markup=main_menu_keyboard(),
+        )
+
+
+@dp.callback_query(F.data.startswith("menu:"))
+async def on_menu_button(callback: CallbackQuery) -> None:
+    if not callback.data or not callback.message:
+        await callback.answer()
+        return
+
+    action = callback.data.split(":", maxsplit=1)[1]
+    if action == "main":
+        await callback.message.answer(HELP_TEXT, reply_markup=main_menu_keyboard())
+        await callback.answer()
+        return
+    if action == "help":
+        await callback.message.answer(HELP_TEXT, reply_markup=main_menu_keyboard())
+        await callback.answer()
+        return
+    if action == "fiat":
+        lines = [f"{code} — {name}" for code, name in converter.currencies.items()]
+        await callback.message.answer(
+            "Поддерживаемые валюты:\n" + "\n".join(lines),
+            reply_markup=main_menu_keyboard(),
+        )
+        await callback.answer()
+        return
+    if action == "crypto":
+        await send_crypto_page(callback.message, page=1)
+        await callback.answer()
+        return
+
+    await callback.answer()
 
 
 @dp.callback_query(F.data.startswith("crypto:"))
@@ -135,22 +262,6 @@ async def on_crypto_page(callback: CallbackQuery) -> None:
         reply_markup=crypto_page_keyboard(current_page, total_pages),
     )
     await callback.answer()
-
-
-async def send_rate(message: Message, crypto_query: str, currency_query: str) -> None:
-    try:
-        quote = converter.get_rate(crypto_query, currency_query)
-        text = converter.format_quote(quote)
-        if ENABLE_DB and not insert_data(
-            quote.crypto_id,
-            quote.currency_code.lower(),
-            quote.rate,
-            quote.timestamp,
-        ):
-            text += "\n\n⚠️ Не удалось сохранить запрос в БД."
-        await message.answer(text)
-    except ConverterError as exc:
-        await message.answer(f"❌ {exc}")
 
 
 async def main() -> None:
