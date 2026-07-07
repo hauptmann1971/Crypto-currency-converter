@@ -48,3 +48,5 @@ DB_CONFIG = {
 }
 
 SQL_FILE_NAME = BASE_DIR / "db_init.sql"
+
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")

@@ -1,6 +1,10 @@
 # Конвертер криптовалют
 
-Десктоп-приложение на Python: получение актуального курса криптовалюты к фиатной валюте через [CoinGecko API](https://www.coingecko.com/).
+Python-проект: актуальный курс криптовалюты к фиатной валюте через [CoinGecko API](https://www.coingecko.com/).
+
+**Два интерфейса, одна логика:**
+- `bot.py` — Telegram-бот
+- `main.py` — десктоп (PySide6)
 
 ![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
@@ -8,14 +12,16 @@
 ## Возможности
 
 - загрузка списка криптовалют с CoinGecko API;
-- выбор криптовалюты и фиатной валюты (USD, EUR, RUB и др.);
-- отображение курса и времени запроса;
+- запрос курса по паре «крипта + валюта»;
+- Telegram-бот с командами `/rate`, `/crypto`, `/search`, `/fiat`;
+- десктопное приложение на PySide6;
 - опциональное сохранение истории запросов в MySQL.
 
 ## Стек
 
 - **Python 3.8+**
-- **Tkinter** — графический интерфейс
+- **aiogram 3** — Telegram-бот
+- **PySide6** — десктопный интерфейс
 - **requests** — HTTP-запросы к API
 - **mysql-connector-python** — логирование в БД (опционально)
 - **python-dotenv** — конфигурация через `.env`
@@ -31,22 +37,42 @@ python -m venv venv
 venv\Scripts\activate
 
 pip install -r requirements.txt
+copy .env.example .env
+```
+
+### Telegram-бот
+
+1. Создайте бота у [@BotFather](https://t.me/BotFather) и получите токен.
+2. Добавьте в `.env`:
+   ```
+   TELEGRAM_BOT_TOKEN=ваш_токен
+   ```
+3. Запуск:
+   ```bash
+   python bot.py
+   ```
+
+**Команды бота:**
+
+| Команда | Пример |
+|---|---|
+| `/rate <крипта> <валюта>` | `/rate bitcoin rub` |
+| `/crypto` | список криптовалют CoinGecko (листание кнопками) |
+| `/search <имя>` | поиск криптовалюты |
+| `/fiat` | список валют |
+| `/help` | справка |
+
+### Десктоп (PySide6)
+
+```bash
 python main.py
 ```
 
-По умолчанию приложение запускается **без базы данных** — достаточно Python и интернета.
-
 ## Конфигурация
-
-Скопируйте пример конфигурации:
-
-```bash
-copy .env.example .env   # Windows
-# cp .env.example .env   # Linux / macOS
-```
 
 | Переменная | Описание | По умолчанию |
 |---|---|---|
+| `TELEGRAM_BOT_TOKEN` | Токен бота от BotFather | — |
 | `ENABLE_DB` | Включить запись в MySQL | `false` |
 | `DB_HOST` | Хост MySQL | `127.0.0.1` |
 | `DB_PORT` | Порт MySQL | `3306` |
@@ -54,33 +80,28 @@ copy .env.example .env   # Windows
 | `DB_USER` | Пользователь | — |
 | `DB_PASSWORD` | Пароль | — |
 
-При `ENABLE_DB=true` таблица создаётся автоматически при запуске.
-
 ## Структура проекта
 
 ```
 Crypto-currency-converter/
-├── main.py           # Точка входа, GUI
-├── config.py         # Настройки и константы
+├── converter.py      # Общая логика (API, парсинг, форматирование)
+├── bot.py            # Telegram-бот
+├── gui.py            # Десктопный интерфейс (PySide6)
+├── main.py           # Запуск десктопа
+├── config.py         # Настройки
 ├── db_logger.py      # Опциональное логирование в MySQL
-├── db_init.sql       # SQL-схема таблицы
 ├── requirements.txt
-├── .env.example
-└── assets/           # Иконка приложения (опционально)
+└── .env.example
 ```
-
-## Скриншоты
-
-Добавьте скриншот главного окна в `docs/screenshot_main.png` для портфолио.
 
 ## Кейс для портфолио
 
 | | |
 |---|---|
-| **Задача** | Получать и показывать актуальный курс криптовалюты к выбранной валюте |
-| **Решение** | Десктоп-приложение с API CoinGecko, GUI на Tkinter |
-| **Дополнительно** | Опциональная запись истории запросов в MySQL, деплой на сервер |
-| **Роль** | Разработка, тестирование, настройка окружения |
+| **Задача** | Получать и показывать актуальный курс криптовалюты |
+| **Решение** | Общий модуль + Telegram-бот + десктоп на PySide6 |
+| **API** | CoinGecko |
+| **Дополнительно** | Опциональная запись в MySQL, деплой |
 
 ## Лицензия
 
