@@ -16,7 +16,6 @@ Python-проект: актуальный курс криптовалюты к �
 | Telegram-бот | [@romanov_crypto_currency_bot](https://t.me/romanov_crypto_currency_bot) |
 | Десктоп | см. ниже |
 | Код | [GitHub](https://github.com/hauptmann1971/Crypto-currency-converter) |
-| Тексты для Kwork | [docs/KWORK_PORTFOLIO.md](docs/KWORK_PORTFOLIO.md) |
 
 ### Telegram-бот
 
@@ -140,19 +139,6 @@ python main.py
 
 USD, EUR, JPY, GBP, AUD, CAD, CHF, CNY, RUB.
 
-### Скриншоты для портфолио
-
-Файлы в `docs/`:
-- `screenshot_desktop.png` — окно приложения
-- `screenshot_bot.png` — превью переписки с ботом
-- `KWORK_PORTFOLIO.md` — готовые тексты для 3 кворков
-- `HOW_TO_RECORD_GIF.md` — как записать GIF для Kwork
-
-Пересоздать скриншоты:
-```bash
-python scripts/generate_portfolio_assets.py
-python scripts/capture_bot_screenshot.py   # опционально, нужен PySide6-WebEngine
-```
 ---
 
 ## Конфигурация (`.env`)
@@ -185,11 +171,9 @@ Crypto-currency-converter/
 ├── requirements.txt
 ├── .env.example
 ├── assets/           # Иконка приложения (опционально)
-└── docs/             # Скриншоты и материалы для Kwork
+└── docs/             # Скриншоты для README
     ├── screenshot_desktop.png
-    ├── screenshot_bot.png
-    ├── KWORK_PORTFOLIO.md
-    └── HOW_TO_RECORD_GIF.md
+    └── screenshot_bot.png
 ```
 
 ### Архитектура
@@ -225,7 +209,6 @@ Crypto-currency-converter/
 | **Особенности** | Поиск по 17k монет, inline-кнопки, фоновые запросы |
 | **Демо** | [@romanov_crypto_currency_bot](https://t.me/romanov_crypto_currency_bot) |
 | **Срок типового бота** | 3–5 дней (под ТЗ заказчика) |
-| **Материалы** | [docs/KWORK_PORTFOLIO.md](docs/KWORK_PORTFOLIO.md) |
 
 ---
 

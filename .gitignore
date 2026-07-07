@@ -1,6 +1,12 @@
 # Secrets
 .env
 
+# Local freelancer notes (not for clients)
+kwork-notes/
+
+# Generated when rebuilding portfolio screenshots
+docs/bot_preview.html
+
 # Python
 __pycache__/
 *.py[cod]
