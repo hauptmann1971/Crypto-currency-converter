@@ -7,6 +7,9 @@ kwork-notes/
 # Generated when rebuilding portfolio screenshots
 docs/bot_preview.html
 
+# Local deploy helper with credentials (never commit)
+deploy/remote_deploy.py
+
 # Python
 __pycache__/
 *.py[cod]

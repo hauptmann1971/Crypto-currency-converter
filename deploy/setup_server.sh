@@ -2,7 +2,8 @@
 # Установка бота на Ubuntu VPS (Beget). Запуск: sudo bash setup_server.sh
 set -euo pipefail
 
-APP_DIR="/opt/crypto-bot"
+APP_DIR="/opt/crypto-converter"
+BOT_HOME="/var/lib/crypto-bot"
 REPO_URL="https://github.com/hauptmann1971/Crypto-currency-converter.git"
 SERVICE_NAME="crypto-bot"
 
@@ -16,11 +17,11 @@ apt-get update -qq
 apt-get install -y -qq python3 python3-venv python3-pip git ca-certificates
 
 if ! id botuser &>/dev/null; then
-  useradd --system --create-home --home-dir "${APP_DIR}" --shell /bin/bash botuser
+  useradd --system --home-dir "${BOT_HOME}" --shell /bin/bash botuser
 fi
 
-mkdir -p "${APP_DIR}"
-chown botuser:botuser "${APP_DIR}"
+mkdir -p "${APP_DIR}" "${BOT_HOME}"
+chown botuser:botuser "${APP_DIR}" "${BOT_HOME}"
 
 if [[ ! -d "${APP_DIR}/.git" ]]; then
   sudo -u botuser git clone "${REPO_URL}" "${APP_DIR}"
