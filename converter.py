@@ -15,6 +15,26 @@ CRYPTO_ALIASES = {
     "ada": "cardano",
 }
 
+# Тикеры для частых монет: в ответе показываем BTC, а не BITCOIN.
+CRYPTO_SYMBOLS = {
+    "bitcoin": "BTC",
+    "ethereum": "ETH",
+    "cardano": "ADA",
+    "tether": "USDT",
+    "solana": "SOL",
+    "toncoin": "TON",
+    "binancecoin": "BNB",
+    "ripple": "XRP",
+    "dogecoin": "DOGE",
+    "polkadot": "DOT",
+    "litecoin": "LTC",
+    "tron": "TRX",
+    "avalanche-2": "AVAX",
+    "chainlink": "LINK",
+    "shiba-inu": "SHIB",
+    "usd-coin": "USDC",
+}
+
 CURRENCY_ALIASES = {
     "usd": "USD",
     "eur": "EUR",
@@ -31,6 +51,24 @@ CURRENCY_ALIASES = {
 
 class ConverterError(Exception):
     """Ошибка при работе конвертера."""
+
+
+def _ru_number(text: str) -> str:
+    """'5,061,499.00' -> '5 061 499,00' (пробел в тысячах, запятая в дробях)."""
+    return text.replace(",", "\x00").replace(".", ",").replace("\x00", " ")
+
+
+def format_rate(value: float) -> str:
+    """Курс без хвоста из шести нулей: точность зависит от величины."""
+    if value >= 1000:
+        raw = f"{value:,.0f}"          # 5 061 499
+    elif value >= 1:
+        raw = f"{value:,.2f}"          # 92,45
+    elif value >= 0.01:
+        raw = f"{value:.4f}"           # 0,0241
+    else:
+        raw = f"{value:.8f}".rstrip("0").rstrip(".")   # 0,00001234
+    return _ru_number(raw)
 
 
 @dataclass(frozen=True)
@@ -203,8 +241,9 @@ class CryptoConverter:
         )
 
     def format_quote(self, quote: RateQuote) -> str:
+        symbol = CRYPTO_SYMBOLS.get(quote.crypto_id, quote.crypto_id.upper())
         return (
-            f"Курс {quote.crypto_name} ({quote.crypto_id.upper()})\n"
-            f"к {quote.currency_label} ({quote.currency_code}): {quote.rate:,.6f}\n"
+            f"Курс {quote.crypto_name} ({symbol}) → {quote.currency_code}\n"
+            f"1 {symbol} = {format_rate(quote.rate)} {quote.currency_code}\n"
             f"Обновлено: {quote.timestamp.strftime('%d.%m.%Y %H:%M')}"
         )
