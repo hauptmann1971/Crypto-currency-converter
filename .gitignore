@@ -1,14 +1,22 @@
 # Secrets
 .env
 
-# Local freelancer notes (not for clients)
+# Local freelancer notes (not for clients) — pricing, listings, strategy
 kwork-notes/
+docs/STRATEGY.md
+docs/REAL_PROJECTS_DECISION.md
+docs/PUBLISH.md
+canvases/
 
 # Generated when rebuilding portfolio screenshots
 docs/bot_preview.html
 
 # Local deploy helper with credentials (never commit)
 deploy/remote_deploy.py
+
+# Generated data
+leads.csv
+history.csv
 
 # Python
 __pycache__/
@@ -21,6 +29,7 @@ build/
 .venv/
 venv/
 env/
+.pytest_cache/
 
 # IDE
 .idea/
@@ -30,3 +39,4 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+docs/kwork-profile-header-light.png
