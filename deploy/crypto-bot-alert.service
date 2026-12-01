@@ -1,0 +1,8 @@
+[Unit]
+Description=Telegram alert when crypto-bot fails
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/crypto-bot-alert.sh crypto-bot
+# уведомление не должно падать из-за сети
+SuccessExitStatus=0 1

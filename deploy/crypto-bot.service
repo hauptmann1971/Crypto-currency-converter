@@ -2,6 +2,10 @@
 Description=Crypto Currency Telegram Bot
 After=network-online.target
 Wants=network-online.target
+# После 5 падений за 5 минут перестаём перезапускать и уведомляем админа
+StartLimitIntervalSec=300
+StartLimitBurst=5
+OnFailure=crypto-bot-alert.service
 
 [Service]
 Type=simple

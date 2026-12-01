@@ -40,12 +40,19 @@ if [[ ! -f "${APP_DIR}/.env" ]]; then
 fi
 
 install -m 644 "${APP_DIR}/deploy/crypto-bot.service" "/etc/systemd/system/${SERVICE_NAME}.service"
+install -m 755 "${APP_DIR}/deploy/crypto-bot-alert.sh" /usr/local/bin/crypto-bot-alert.sh
+install -m 644 "${APP_DIR}/deploy/crypto-bot-alert.service" /etc/systemd/system/crypto-bot-alert.service
 systemctl daemon-reload
 systemctl enable "${SERVICE_NAME}"
 
 if grep -q "your_bot_token_from_BotFather" "${APP_DIR}/.env" 2>/dev/null; then
   echo "Токен не настроен. Отредактируйте ${APP_DIR}/.env"
   exit 0
+fi
+
+if ! grep -qE '^TELEGRAM_ADMIN_CHAT_ID=[0-9]+' "${APP_DIR}/.env" 2>/dev/null; then
+  echo "TELEGRAM_ADMIN_CHAT_ID не задан — алерты о падении будут только в journal."
+  echo "Свой ID можно узнать у @userinfobot и дописать в ${APP_DIR}/.env"
 fi
 
 systemctl restart "${SERVICE_NAME}"
