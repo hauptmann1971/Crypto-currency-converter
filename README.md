@@ -19,7 +19,9 @@ Python-проект: актуальный курс криптовалюты к �
 
 ### Telegram-бот
 
-![Скриншот бота](docs/screenshot_bot.jpg)
+| Меню | Топ-100 по капитализации | Курс пары |
+|---|---|---|
+| ![Скриншот бота](docs/screenshot_bot.jpg) | ![Топ-100](docs/screenshot_bot_top.jpg) | ![Курс](docs/screenshot_bot_rate.jpg) |
 
 ### Десктоп (PySide6)
 
