@@ -32,7 +32,8 @@ HELP_TEXT = (
     "Привет! Я конвертер криптовалют через CoinGecko API.\n\n"
     "Нажмите кнопку ниже или используйте команды:\n"
     "/rate <крипта> <валюта> — курс пары\n"
-    "/crypto — список криптовалют\n"
+    "/top — топ-100 монет по капитализации с ценами\n"
+    "/crypto — все монеты CoinGecko (по алфавиту)\n"
     "/search <имя> — поиск криптовалюты\n"
     "/fiat — список фиатных валют\n\n"
     "Примеры:\n"
@@ -57,28 +58,30 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
                 InlineKeyboardButton(text="SOL → USD", callback_data="rate:solana:usd"),
             ],
             [
-                InlineKeyboardButton(text="Список монет", callback_data="menu:crypto"),
-                InlineKeyboardButton(text="Валюты", callback_data="menu:fiat"),
+                InlineKeyboardButton(text="ТОП 100", callback_data="menu:top"),
+                InlineKeyboardButton(text="Все монеты", callback_data="menu:crypto"),
             ],
             [
+                InlineKeyboardButton(text="Валюты", callback_data="menu:fiat"),
                 InlineKeyboardButton(text="Справка", callback_data="menu:help"),
             ],
         ]
     )
 
 
-def crypto_page_keyboard(page: int, total_pages: int) -> InlineKeyboardMarkup:
+def paged_keyboard(prefix: str, page: int, total_pages: int) -> InlineKeyboardMarkup:
+    """Листалка страниц: общая для топ-100 и полного списка."""
     nav_buttons: list[InlineKeyboardButton] = []
     if page > 1:
         nav_buttons.append(
-            InlineKeyboardButton(text="◀️ Назад", callback_data=f"crypto:{page - 1}")
+            InlineKeyboardButton(text="◀️ Назад", callback_data=f"{prefix}:{page - 1}")
         )
     nav_buttons.append(
-        InlineKeyboardButton(text=f"{page}/{total_pages}", callback_data="crypto:noop")
+        InlineKeyboardButton(text=f"{page}/{total_pages}", callback_data=f"{prefix}:noop")
     )
     if page < total_pages:
         nav_buttons.append(
-            InlineKeyboardButton(text="Вперёд ▶️", callback_data=f"crypto:{page + 1}")
+            InlineKeyboardButton(text="Вперёд ▶️", callback_data=f"{prefix}:{page + 1}")
         )
 
     return InlineKeyboardMarkup(
@@ -106,7 +109,22 @@ async def send_crypto_page(message: Message, page: int = 1) -> None:
     _, current_page, total_pages = converter.get_crypto_page(page, CRYPTO_PAGE_SIZE)
     await message.answer(
         text,
-        reply_markup=crypto_page_keyboard(current_page, total_pages),
+        reply_markup=paged_keyboard("crypto", current_page, total_pages),
+    )
+
+
+async def send_top_page(message: Message, page: int = 1) -> None:
+    """Топ-100 по капитализации. Данные могли устареть — обновляем раз в 5 минут."""
+    try:
+        converter.ensure_top_coins()
+    except ConverterError as exc:
+        await message.answer(f"❌ {exc}", reply_markup=main_menu_keyboard())
+        return
+    text = converter.format_top_page(page, page_size=CRYPTO_PAGE_SIZE)
+    _, current_page, total_pages = converter.get_top_page(page, CRYPTO_PAGE_SIZE)
+    await message.answer(
+        text,
+        reply_markup=paged_keyboard("top", current_page, total_pages),
     )
 
 
@@ -147,6 +165,11 @@ async def cmd_fiat(message: Message) -> None:
 @dp.message(Command("crypto"))
 async def cmd_crypto(message: Message) -> None:
     await send_crypto_page(message, page=1)
+
+
+@dp.message(Command("top"))
+async def cmd_top(message: Message) -> None:
+    await send_top_page(message, page=1)
 
 
 @dp.message(Command("search"))
@@ -239,6 +262,10 @@ async def on_menu_button(callback: CallbackQuery) -> None:
         await send_crypto_page(callback.message, page=1)
         await callback.answer()
         return
+    if action == "top":
+        await send_top_page(callback.message, page=1)
+        await callback.answer()
+        return
 
     await callback.answer()
 
@@ -259,8 +286,34 @@ async def on_crypto_page(callback: CallbackQuery) -> None:
     _, current_page, total_pages = converter.get_crypto_page(page, CRYPTO_PAGE_SIZE)
     await callback.message.edit_text(
         text,
-        reply_markup=crypto_page_keyboard(current_page, total_pages),
+        reply_markup=paged_keyboard("crypto", current_page, total_pages),
     )
+    await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("top:"))
+async def on_top_page(callback: CallbackQuery) -> None:
+    if not callback.data or not callback.message:
+        await callback.answer()
+        return
+
+    action = callback.data.split(":", maxsplit=1)[1]
+    if action == "noop":
+        await callback.answer()
+        return
+
+    try:
+        converter.ensure_top_coins()
+        page = int(action)
+        text = converter.format_top_page(page, page_size=CRYPTO_PAGE_SIZE)
+        _, current_page, total_pages = converter.get_top_page(page, CRYPTO_PAGE_SIZE)
+        await callback.message.edit_text(
+            text,
+            reply_markup=paged_keyboard("top", current_page, total_pages),
+        )
+    except ConverterError as exc:
+        await callback.answer(str(exc), show_alert=True)
+        return
     await callback.answer()
 
 
@@ -279,11 +332,18 @@ async def main() -> None:
         logger.error("%s", exc)
         sys.exit(1)
 
+    try:
+        converter.load_top_coins()
+        logger.info("Загружен топ-100, монет: %s", converter.top_coins_count())
+    except ConverterError as exc:
+        logger.warning("Топ-100 не загружен при старте: %s", exc)
+
     bot = Bot(token=TELEGRAM_BOT_TOKEN)
     await bot.set_my_commands(
         [
             BotCommand(command="rate", description="Курс: /rate bitcoin rub"),
-            BotCommand(command="crypto", description="Список криптовалют CoinGecko"),
+            BotCommand(command="top", description="Топ-100 монет по капитализации"),
+            BotCommand(command="crypto", description="Все монеты CoinGecko по алфавиту"),
             BotCommand(command="search", description="Поиск: /search ethereum"),
             BotCommand(command="fiat", description="Список фиатных валют"),
             BotCommand(command="help", description="Справка"),

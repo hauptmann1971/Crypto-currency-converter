@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from datetime import datetime
 
 import requests
 
 from config import CRYPTO_CURRENCIES, CURRENCIES, URL_COINS
+
+TOP_COINS_URL = "https://api.coingecko.com/api/v3/coins/markets"
+TOP_COINS_LIMIT = 100
+TOP_COINS_TTL = 300  # секунд, после которых список топ-100 перезагружается
 
 CRYPTO_ALIASES = {
     "btc": "bitcoin",
@@ -85,6 +90,87 @@ class CryptoConverter:
     def __init__(self) -> None:
         self.crypto_currencies: dict[str, str] = dict(CRYPTO_CURRENCIES)
         self.currencies: dict[str, str] = dict(CURRENCIES)
+        self.top_coins: list[dict] = []
+        self.top_loaded_at: float = 0.0
+
+    def load_top_coins(self, limit: int = TOP_COINS_LIMIT) -> None:
+        """Топ по капитализации: только 100 записей вместо 21 000."""
+        try:
+            response = requests.get(
+                TOP_COINS_URL,
+                params={
+                    "vs_currency": "usd",
+                    "order": "market_cap_desc",
+                    "per_page": int(limit),
+                    "page": 1,
+                    "sparkline": "false",
+                },
+                headers={"accept": "application/json"},
+                timeout=20,
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except requests.RequestException as exc:
+            raise ConverterError(
+                "Не удалось загрузить топ монет с CoinGecko."
+            ) from exc
+
+        coins: list[dict] = []
+        for position, item in enumerate(payload, start=1):
+            coin_id = item.get("id")
+            if not coin_id:
+                continue
+            coins.append(
+                {
+                    "rank": item.get("market_cap_rank") or position,
+                    "id": coin_id,
+                    "symbol": (item.get("symbol") or "").upper(),
+                    "name": item.get("name") or coin_id,
+                    "price": float(item.get("current_price") or 0.0),
+                }
+            )
+        if not coins:
+            raise ConverterError("CoinGecko вернул пустой список топ монет.")
+
+        self.top_coins = coins
+        self.top_loaded_at = time.time()
+
+    def ensure_top_coins(self, max_age: int = TOP_COINS_TTL) -> None:
+        """Подгружает список, если он пуст или устарел."""
+        stale = (time.time() - self.top_loaded_at) > max_age
+        if not self.top_coins or stale:
+            self.load_top_coins()
+
+    def top_coins_count(self) -> int:
+        return len(self.top_coins)
+
+    def get_top_page(
+        self,
+        page: int,
+        page_size: int = 25,
+    ) -> tuple[list[dict], int, int]:
+        total = len(self.top_coins)
+        total_pages = max(1, (total + page_size - 1) // page_size)
+        page = max(1, min(page, total_pages))
+        start = (page - 1) * page_size
+        return self.top_coins[start : start + page_size], page, total_pages
+
+    def format_top_page(self, page: int, page_size: int = 25) -> str:
+        items, current_page, total_pages = self.get_top_page(page, page_size)
+        lines: list[str] = []
+        for coin in items:
+            name = coin["name"]
+            if len(name) > 18:
+                name = name[:17] + "…"
+            lines.append(
+                f"{coin['rank']}. {name} ({coin['symbol']}) — ${format_rate(coin['price'])}"
+            )
+        return (
+            f"Топ-{self.top_coins_count()} по капитализации (CoinGecko)\n"
+            f"Страница {current_page}/{total_pages}:\n\n"
+            + "\n".join(lines)
+            + "\n\nКурс пары: /rate bitcoin rub"
+        )
 
     def load_coins(self) -> None:
         try:
