@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 HTML = DOCS / "bot_preview.html"
-OUTPUT = DOCS / "screenshot_bot.png"
+OUTPUT = DOCS / "bot_mockup.png"   # мокап; живой скрин — docs/screenshot_bot.jpg
 
 
 def main() -> int:

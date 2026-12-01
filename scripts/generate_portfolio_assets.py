@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 DESKTOP_SHOT = DOCS / "screenshot_desktop.png"
 BOT_PREVIEW_HTML = DOCS / "bot_preview.html"
-BOT_SHOT = DOCS / "screenshot_bot.png"
+# ВНИМАНИЕ: это мокап, а не реальный скриншот. Живой скрин лежит в docs/screenshot_bot.jpg
+# и делается с телефона. Сюда пишем отдельное имя, чтобы мокап его не затёр.
+BOT_SHOT = DOCS / "bot_mockup.png"
 CAPTURE_BOT_SCRIPT = ROOT / "scripts" / "capture_bot_screenshot.py"
 
 if str(ROOT) not in sys.path:

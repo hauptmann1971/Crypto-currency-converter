@@ -19,7 +19,7 @@ Python-проект: актуальный курс криптовалюты к �
 
 ### Telegram-бот
 
-![Скриншот бота](docs/screenshot_bot.png)
+![Скриншот бота](docs/screenshot_bot.jpg)
 
 ### Десктоп (PySide6)
 
@@ -173,7 +173,7 @@ Crypto-currency-converter/
 ├── assets/           # Иконка приложения (опционально)
 └── docs/             # Скриншоты для README
     ├── screenshot_desktop.png
-    └── screenshot_bot.png
+    └── screenshot_bot.jpg
 ```
 
 ### Архитектура
