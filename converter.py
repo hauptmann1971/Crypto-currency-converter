@@ -67,10 +67,11 @@ def format_rate(value: float) -> str:
     """Курс без хвоста из шести нулей: точность зависит от величины."""
     if value >= 1000:
         raw = f"{value:,.0f}"          # 5 061 499
-    elif value >= 1:
+    elif round(value, 2) >= 1:
+        # 0,99996 должно стать 1,00, а не 1,0000
         raw = f"{value:,.2f}"          # 92,45
     elif value >= 0.01:
-        raw = f"{value:.4f}"           # 0,0241
+        raw = f"{value:.4f}".rstrip("0").rstrip(".")   # 0,0241
     else:
         raw = f"{value:.8f}".rstrip("0").rstrip(".")   # 0,00001234
     return _ru_number(raw)
@@ -116,13 +117,12 @@ class CryptoConverter:
             ) from exc
 
         coins: list[dict] = []
-        for position, item in enumerate(payload, start=1):
+        for item in payload:
             coin_id = item.get("id")
             if not coin_id:
                 continue
             coins.append(
                 {
-                    "rank": item.get("market_cap_rank") or position,
                     "id": coin_id,
                     "symbol": (item.get("symbol") or "").upper(),
                     "name": item.get("name") or coin_id,
@@ -131,6 +131,12 @@ class CryptoConverter:
             )
         if not coins:
             raise ConverterError("CoinGecko вернул пустой список топ монет.")
+
+        # Нумеруем по позиции в выдаче (order=market_cap_desc), а не по market_cap_rank:
+        # поле ранга у CoinGecko не всегда совпадает с порядком сортировки,
+        # из-за чего в списке получалось «23» перед «22».
+        for position, coin in enumerate(coins, start=1):
+            coin["rank"] = position
 
         self.top_coins = coins
         self.top_loaded_at = time.time()
