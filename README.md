@@ -44,7 +44,7 @@ Python-проект: актуальный курс криптовалюты к �
 | Компонент | Технология |
 |---|---|
 | Общая логика | Python, `requests`, `converter.py` |
-| Telegram-бот | aiogram 3, long polling |
+| Telegram-бот | aiogram 3, webhook (запасной режим — long polling) |
 | Десктоп | PySide6 (Qt) |
 | База данных | MySQL (опционально) |
 | Конфигурация | python-dotenv, `.env` |
@@ -80,12 +80,29 @@ copy .env.example .env   # Windows
    ```
    TELEGRAM_BOT_TOKEN=ваш_токен
    ```
-3. Запуск (локально, без сервера и webhook):
+3. Запуск:
    ```bash
    python bot.py
    ```
 
-Бот работает в режиме **long polling** — порты прокидывать не нужно. Пока процесс запущен, бот отвечает в Telegram.
+Два режима работы:
+
+- **Polling** — если `WEBHOOK_BASE_URL` не задан. При старте бот сбрасывает webhook и получает обновления через `getUpdates`. Подходит для локального запуска.
+- **Webhook** — если задан `WEBHOOK_BASE_URL`. Бот поднимает локальный HTTP-сервер, регистрирует webhook в Telegram и проверяет заголовок `X-Telegram-Bot-Api-Secret-Token`.
+
+#### Webhook на сервере
+
+Нужны домен, указывающий на сервер, и HTTPS-сертификат (например, Let's Encrypt через certbot). Пример nginx-конфига — [`deploy/nginx-webhook.conf`](deploy/nginx-webhook.conf). В `.env`:
+
+```
+WEBHOOK_BASE_URL=https://bot.example.com
+WEBHOOK_PATH=/telegram/webhook
+WEBHOOK_SECRET=случайная_строка
+WEBHOOK_HOST=127.0.0.1
+WEBHOOK_PORT=8081
+```
+
+`WEBHOOK_SECRET` — секрет для проверки запросов от Telegram (до 256 символов `A-Z a-z 0-9 _ -`). Если `WEBHOOK_BASE_URL` не задан, бот работает через polling.
 
 ### Команды
 
@@ -148,6 +165,11 @@ USD, EUR, JPY, GBP, AUD, CAD, CHF, CNY, RUB.
 | Переменная | Описание | По умолчанию |
 |---|---|---|
 | `TELEGRAM_BOT_TOKEN` | Токен бота от BotFather | — |
+| `WEBHOOK_BASE_URL` | Включить webhook-режим; базовый URL, например `https://bot.example.com`. Пусто = polling | — |
+| `WEBHOOK_PATH` | Путь webhook | `/telegram/webhook` |
+| `WEBHOOK_SECRET` | Секрет для проверки запросов Telegram | — |
+| `WEBHOOK_HOST` | Локальный адрес HTTP-сервера webhook | `127.0.0.1` |
+| `WEBHOOK_PORT` | Локальный порт HTTP-сервера webhook | `8081` |
 | `ENABLE_DB` | Включить запись в MySQL | `false` |
 | `DB_HOST` | Хост MySQL | `127.0.0.1` |
 | `DB_PORT` | Порт MySQL | `3306` |
@@ -172,6 +194,7 @@ Crypto-currency-converter/
 ├── db_init.sql       # SQL-схема таблицы
 ├── requirements.txt
 ├── .env.example
+├── deploy/           # systemd-юнит, алерты, пример nginx для webhook
 ├── assets/           # Иконка приложения (опционально)
 └── docs/             # Скриншоты для README
     ├── screenshot_desktop.png
