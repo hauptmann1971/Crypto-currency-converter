@@ -15,8 +15,18 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     Message,
 )
+from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
+from aiohttp import web
 
-from config import ENABLE_DB, TELEGRAM_BOT_TOKEN
+from config import (
+    ENABLE_DB,
+    TELEGRAM_BOT_TOKEN,
+    WEBHOOK_BASE_URL,
+    WEBHOOK_HOST,
+    WEBHOOK_PATH,
+    WEBHOOK_PORT,
+    WEBHOOK_SECRET,
+)
 from converter import ConverterError, CryptoConverter, RateQuote
 from db_logger import create_table, insert_data
 
@@ -339,15 +349,6 @@ async def main() -> None:
         logger.warning("Топ-100 не загружен при старте: %s", exc)
 
     bot = Bot(token=TELEGRAM_BOT_TOKEN)
-
-    # Защита от чужого webhook: пока он установлен на стороне Telegram,
-    # getUpdates (polling) возвращает 409 Conflict. Сбрасываем webhook при старте.
-    try:
-        await bot.delete_webhook(drop_pending_updates=False)
-        logger.info("Webhook сброшен (если был установлен)")
-    except Exception as exc:
-        logger.warning("Не удалось сбросить webhook при старте: %s", exc)
-
     await bot.set_my_commands(
         [
             BotCommand(command="rate", description="Курс: /rate bitcoin rub"),
@@ -358,8 +359,50 @@ async def main() -> None:
             BotCommand(command="help", description="Справка"),
         ]
     )
-    logger.info("Бот запущен. Остановка: Ctrl+C")
-    await dp.start_polling(bot)
+
+    if WEBHOOK_BASE_URL:
+        webhook_url = f"{WEBHOOK_BASE_URL}{WEBHOOK_PATH}"
+        app = web.Application()
+        SimpleRequestHandler(
+            dispatcher=dp,
+            bot=bot,
+            secret_token=WEBHOOK_SECRET or None,
+        ).register(app, path=WEBHOOK_PATH)
+        setup_application(app, dp, bot=bot)
+
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, WEBHOOK_HOST, WEBHOOK_PORT)
+        await site.start()
+
+        await bot.set_webhook(
+            url=webhook_url,
+            secret_token=WEBHOOK_SECRET or None,
+            drop_pending_updates=False,
+        )
+        logger.info(
+            "Webhook установлен: %s (локально %s:%s%s)",
+            webhook_url,
+            WEBHOOK_HOST,
+            WEBHOOK_PORT,
+            WEBHOOK_PATH,
+        )
+        logger.info("Бот запущен в режиме webhook. Остановка: Ctrl+C")
+        try:
+            await asyncio.Event().wait()
+        finally:
+            await runner.cleanup()
+    else:
+        # Защита от чужого webhook: пока он установлен на стороне Telegram,
+        # getUpdates (polling) возвращает 409 Conflict. Сбрасываем webhook при старте.
+        try:
+            await bot.delete_webhook(drop_pending_updates=False)
+            logger.info("Webhook сброшен (если был установлен)")
+        except Exception as exc:
+            logger.warning("Не удалось сбросить webhook при старте: %s", exc)
+
+        logger.info("Бот запущен. Остановка: Ctrl+C")
+        await dp.start_polling(bot)
 
 
 if __name__ == "__main__":
