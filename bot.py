@@ -339,6 +339,15 @@ async def main() -> None:
         logger.warning("Топ-100 не загружен при старте: %s", exc)
 
     bot = Bot(token=TELEGRAM_BOT_TOKEN)
+
+    # Защита от чужого webhook: пока он установлен на стороне Telegram,
+    # getUpdates (polling) возвращает 409 Conflict. Сбрасываем webhook при старте.
+    try:
+        await bot.delete_webhook(drop_pending_updates=False)
+        logger.info("Webhook сброшен (если был установлен)")
+    except Exception as exc:
+        logger.warning("Не удалось сбросить webhook при старте: %s", exc)
+
     await bot.set_my_commands(
         [
             BotCommand(command="rate", description="Курс: /rate bitcoin rub"),
